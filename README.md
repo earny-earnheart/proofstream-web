@@ -181,6 +181,46 @@ records). Without the binding both features switch off (`emailLinks: false` in
   stranger's password. `POST /api/email/resend` sends another. Unverified creators see a
   banner in the workspace; nothing is blocked yet.
 
+## Free field guides (email list)
+
+`/guides` hands out two PDF field guides in exchange for an email that joins the list.
+The landing page links to it (`/guides?source=landing`); any `?source=` tag of
+lowercase letters, digits, `-` or `_` is stored with the sign-up, so a link in a post can
+be tracked (`/guides?source=ig-bio`).
+
+- **Sign-up.** `POST /api/guides/signup` (email, `guides` list, `consent`, Turnstile,
+  honeypot `website`) records one row per address in D1 `guide_signups` (migration
+  0008): guides chosen, source, list tag `drm-field-guides`, the consent wording's
+  version (`CONSENT_VERSION` in `src/guides.js`) and when it was given. Signing up again
+  adds guides and clears `unsubscribed_at`. Limits: 5 sign-ups per IP and 3 per email
+  per hour (IPs kept only as a keyed hash, for one day).
+- **Delivery.** The answer carries a signed link per guide that works for 30 minutes.
+  With the `EMAIL` binding the address also gets an email with 7-day links; the first
+  download from that email sets `confirmed_at`. Links are HMAC-signed with
+  `SESSION_SECRET` and stop working if the sign-up row is deleted.
+- **Files.** The PDFs live only in the private R2 bucket `proofstream-guides` (binding
+  `GUIDES`). They are never committed: this repository is public. Without the bucket,
+  `SESSION_SECRET` or `TURNSTILE_SECRET` the form switches off (`/api/guides` reports
+  `available: false`).
+- **Export.** Admins (`ADMIN_EMAILS`, verified) can download the list at
+  `/api/guides/signups.csv`, ready to import into a mailing tool such as listmonk. From a
+  terminal: `npx wrangler@latest d1 execute proofstream-registrations --remote --command
+  "SELECT email, guides, source, consented_at, confirmed_at FROM guide_signups WHERE unsubscribed_at IS NULL"`.
+- **Unsubscribes.** Until a mailing tool handles them, set the date by hand:
+  `... --command "UPDATE guide_signups SET unsubscribed_at = datetime('now') WHERE email = 'person@example.com'"`.
+  To erase someone, delete the row; their links stop working.
+
+One-time setup (from this folder, `CLOUDFLARE_ACCOUNT_ID=7914583bf80f67154ca9364681c0af85`):
+
+```sh
+npx wrangler@latest r2 bucket create proofstream-guides
+npx wrangler@latest r2 object put proofstream-guides/guides/creators-field-guide-drm-metadata.pdf --remote --content-type application/pdf --file "The_Creators_Field_Guide_to_DRM_Metadata.pdf"
+npx wrangler@latest r2 object put proofstream-guides/guides/visual-written-creators-field-guide-drm-metadata.pdf --remote --content-type application/pdf --file "The_Visual_Written_Creators_Field_Guide_to_DRM_Metadata.pdf"
+npx wrangler@latest d1 migrations apply proofstream-registrations --remote
+```
+
+Leave the bucket private: no public access and no r2.dev URL.
+
 ## Exact commands (run from this folder)
 
 1. Check the files/tests locally:
