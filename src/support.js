@@ -1,9 +1,13 @@
 // The site's support chat: POST /api/support/chat.
 //
 // Answers come from ProofStream's own FAQ and how-to text (support-knowledge.js) and
-// nothing else. With an ANTHROPIC_API_KEY secret set, Claude writes the answer; without
-// one, the closest FAQ entry is returned. Either way the chat is off unless
-// SUPPORT_CHAT_ENABLED is "true", and conversations are never stored by ProofStream.
+// nothing else. Three ways to answer, first match wins:
+//   1. SUPPORT_BOT_URL + SUPPORT_BOT_SECRET: forward to ProofStream's support bot on
+//      Vercel (an eve agent), falling back to the FAQ if the bot is slow or down.
+//   2. ANTHROPIC_API_KEY: Claude writes the answer directly.
+//   3. Neither: the closest FAQ entry is returned.
+// The chat is off unless SUPPORT_CHAT_ENABLED is "true", and conversations are never
+// stored by ProofStream.
 import Anthropic from '@anthropic-ai/sdk';
 import { FAQ, GUIDE, SUPPORT_EMAIL, knowledgeText } from './support-knowledge.js';
 
@@ -90,7 +94,122 @@ export function faqAnswer(question) {
 // Which mode the widget should describe: off, FAQ matching, or the Claude assistant.
 export function supportMode(env) {
   if (!supportEnabled(env)) return false;
-  return env.ANTHROPIC_API_KEY ? 'assistant' : 'faq';
+  return botConfig(env) || env.ANTHROPIC_API_KEY ? 'assistant' : 'faq';
+}
+
+// --- Support bot on Vercel (eve agent) -------------------------------------------
+
+const BOT_TIMEOUT_MS = 25_000;
+const BOT_END_TIMEOUT_MS = 3_000;
+const MAX_STREAM_READS = 4;
+
+// The bot's base URL must be https with no path, query or credentials, and the shared
+// secret must be long enough to be a real secret. Anything else leaves the bot off.
+export function botConfig(env) {
+  if (!env.SUPPORT_BOT_URL || !env.SUPPORT_BOT_SECRET || env.SUPPORT_BOT_SECRET.length < 32) return null;
+  let url;
+  try { url = new URL(env.SUPPORT_BOT_URL); } catch { return null; }
+  if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash) return null;
+  if (url.pathname !== '/' && url.pathname !== '') return null;
+  const headers = { authorization: 'Bearer ' + env.SUPPORT_BOT_SECRET };
+  if (env.SUPPORT_BOT_BYPASS) headers['x-vercel-protection-bypass'] = env.SUPPORT_BOT_BYPASS;
+  return { origin: url.origin, headers };
+}
+
+// Each question opens a fresh bot session, so earlier turns ride along as a transcript.
+export function botMessage(messages) {
+  const question = messages[messages.length - 1].content;
+  if (messages.length === 1) return question;
+  const earlier = messages.slice(0, -1)
+    .map(m => (m.role === 'user' ? 'Visitor: ' : 'Assistant: ') + m.content)
+    .join('\n');
+  return `Conversation so far:\n${earlier}\n\nVisitor's new question: ${question}`;
+}
+
+// Read the session's NDJSON stream until the turn settles; return the reply text.
+// Throws if the turn fails, the stream ends early, or the deadline passes.
+async function readBotReply(config, sessionId, signal) {
+  const parts = new Map(); // partId -> reply text
+  let line = 0;
+  for (let read = 0; read < MAX_STREAM_READS; read++) {
+    const response = await globalThis.fetch(
+      `${config.origin}/eve/v1/session/${sessionId}/stream?startIndex=${line}`,
+      { headers: config.headers, signal },
+    );
+    if (!response.ok || !response.body) throw new Error('bot stream ' + response.status);
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    let leaseEnded = false;
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (value) buffer += decoder.decode(value, { stream: true });
+      let newline;
+      while ((newline = buffer.indexOf('\n')) >= 0) {
+        const text = buffer.slice(0, newline).trim();
+        buffer = buffer.slice(newline + 1);
+        if (!text) continue;
+        let record;
+        try { record = JSON.parse(text); } catch { continue; }
+        if (record.$eve) {
+          if (record.$eve === 'stream.lease-ended') leaseEnded = true;
+          if (record.$eve === 'stream.ended') throw new Error('bot session ended');
+          continue;
+        }
+        line++;
+        for (const fact of record.facts || []) {
+          const data = fact.data || {};
+          if (fact.type === 'content.completed' && data.kind === 'text' && data.phase === 'reply') {
+            parts.set(data.partId, String(data.value || ''));
+          } else if (fact.type === 'turn.settled') {
+            if (data.outcome !== 'completed') throw new Error('bot turn ' + data.outcome);
+            reader.cancel().catch(() => {});
+            const ids = Array.isArray(data.reply) && data.reply.length ? data.reply : [...parts.keys()];
+            return ids.map(id => parts.get(id) || '').join('\n').trim();
+          }
+        }
+      }
+      if (done || leaseEnded) break;
+    }
+    if (!leaseEnded) throw new Error('bot stream closed');
+  }
+  throw new Error('bot stream did not settle');
+}
+
+async function botAnswer(config, messages) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), BOT_TIMEOUT_MS);
+  let sessionId = null;
+  try {
+    const created = await globalThis.fetch(`${config.origin}/eve/v1/session`, {
+      method: 'POST',
+      headers: { ...config.headers, 'content-type': 'application/json' },
+      body: JSON.stringify({ message: botMessage(messages) }),
+      signal: controller.signal,
+    });
+    if (!created.ok) throw new Error('bot create ' + created.status);
+    const body = await created.json();
+    if (!body || typeof body.sessionId !== 'string' || !/^[A-Za-z0-9_-]{1,200}$/.test(body.sessionId)) {
+      throw new Error('bot create: no session');
+    }
+    sessionId = body.sessionId;
+    const reply = await readBotReply(config, sessionId, controller.signal);
+    return reply || FALLBACK_REPLY;
+  } finally {
+    clearTimeout(timer);
+    // End the session so the bot keeps nothing; never let this hold up the answer long.
+    if (sessionId) {
+      const endController = new AbortController();
+      const endTimer = setTimeout(() => endController.abort(), BOT_END_TIMEOUT_MS);
+      await globalThis.fetch(`${config.origin}/eve/v1/session/${sessionId}/end`, {
+        method: 'POST',
+        headers: { ...config.headers, 'content-type': 'application/json' },
+        body: JSON.stringify({ reason: 'Help chat answer delivered' }),
+        signal: endController.signal,
+      }).catch(() => {});
+      clearTimeout(endTimer);
+    }
+  }
 }
 
 // Only pages on this site may call the chat, so the API key can't be borrowed by others.
@@ -148,6 +267,18 @@ export async function supportApi(request, env, { json, canonicalOrigin }) {
   if (error) return json({ error }, 400);
 
   const question = messages[messages.length - 1].content;
+
+  const bot = botConfig(env);
+  if (bot) {
+    try {
+      return json({ reply: await botAnswer(bot, messages), source: 'assistant' });
+    } catch (err) {
+      // The bot is slow or down: answer from the FAQ instead. Log the reason only.
+      console.error('support bot failed', String(err?.message || err?.name || 'error').slice(0, 80));
+      return json({ reply: faqAnswer(question), source: 'faq' });
+    }
+  }
+
   if (!env.ANTHROPIC_API_KEY) return json({ reply: faqAnswer(question), source: 'faq' });
 
   try {

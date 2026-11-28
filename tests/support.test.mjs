@@ -212,8 +212,9 @@ test('the widget loads on the homepage, sign-up page and workspace and never ren
   assert.match(widget, /textContent/);
 });
 
-test('the Privacy Policy describes the Help chat as FAQ-only and not stored', () => {
+test('the Privacy Policy describes the Help chat: not stored, and who sees questions in AI mode', () => {
   const privacy = read('public/privacy.html');
-  assert.ok(privacy.includes('If you use the Help chat, your questions are used only to find a matching answer and are not stored by ProofStream.'));
-  assert.match(privacy, /Last updated November 27, 2026/);
+  assert.ok(privacy.includes('If you use the Help chat, your questions are used only to answer you and are not stored by ProofStream.'));
+  assert.ok(privacy.includes('sent to our AI service providers (Vercel and Anthropic)'));
+  assert.match(privacy, /Last updated November 28, 2026/);
 });
