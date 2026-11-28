@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#13667c"><meta name="description" content="Two free field guides for independent creators: how DRM and file metadata protect music, writing and visual work. Get them by email."><title>Free creator field guides to DRM &amp; metadata — ProofStream</title><link rel="canonical" href="https://proofstreamapp.com/guides"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="alternate icon" href="/favicon.ico"><meta property="og:title" content="Free creator field guides to DRM &amp; metadata"><meta property="og:description" content="How DRM and embedded metadata protect your masters, words and visuals. Free from ProofStream."><meta property="og:url" content="https://proofstreamapp.com/guides"><meta property="og:type" content="website"><meta property="og:image" content="https://proofstreamapp.com/media/proofstream-hero-poster.jpg"><link rel="stylesheet" href="/styles.css"><link rel="preconnect" href="https://challenges.cloudflare.com"></head><body class="landing-body">
+<a class="skip" href="#guides-main">Skip to content</a>
+<header class="landing-top">
+<a href="/" class="brand"><img class="brand-logo" src="/logo.jpg" alt="ProofStream" width="184" height="44"></a>
+<nav class="landing-nav" aria-label="Site"><a href="/#how">How it works</a><a href="/#faq">FAQ</a><a href="/register?mode=signin">Sign in</a></nav>
+</header>
+<main id="guides-main" class="landing-main guides-main">
+<section class="guides-hero" aria-labelledby="guides-title">
+<div class="guides-copy">
+<span class="eyebrow">FREE FIELD GUIDES</span>
+<h1 id="guides-title">Know the tech that protects your work.</h1>
+<p class="hero-lead">Two short, plain-language guides to digital rights management (DRM) and file metadata: how ownership gets written into your files, where locks help and where they get in the way, and what to embed before you publish.</p>
+<ul class="guide-cards">
+<li class="guide-card"><span class="guide-tag">For music</span><strong>The Creator&rsquo;s Field Guide to DRM &amp; Metadata</strong><p>Protect your masters. DRM, audio fingerprints, ISRCs and the metadata that keeps credits and royalties pointed at you, for artists, producers and beatmakers.</p></li>
+<li class="guide-card"><span class="guide-tag">For words &amp; visuals</span><strong>The Visual &amp; Written Creator&rsquo;s Field Guide to DRM &amp; Metadata</strong><p>Protect your words and images. Paywalls, PDF locks, Content Credentials and embedded metadata, for writers, bloggers, photographers and designers.</p></li>
+</ul>
+</div>
+<div class="panel guides-panel">
+<h2>Get the guides free.</h2>
+<p class="register-subline">Enter your email and we&rsquo;ll send them over. Downloads start right away, too.</p>
+<form id="guides-form" method="post" action="/api/guides/signup" novalidate>
+<label>Email<input name="email" id="guides-email" type="email" autocomplete="email" maxlength="254" required></label>
+<fieldset class="guide-picks"><legend>Which guides?</legend>
+<label class="check"><input type="checkbox" name="guides" value="music" checked> Music: The Creator&rsquo;s Field Guide</label>
+<label class="check"><input type="checkbox" name="guides" value="visual-written" checked> Words &amp; visuals: The Visual &amp; Written Creator&rsquo;s Field Guide</label>
+</fieldset>
+<label class="check consent"><input type="checkbox" name="consent" id="guides-consent" required> <span id="consent-text">Email me the guides and occasional ProofStream news for creators. Unsubscribe any time.</span></label>
+<label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
+<div class="cf-turnstile" data-sitekey="0x4AAAAAAFxNFLyzIiuPb_D6"></div>
+<button type="submit" class="primary full" id="guides-submit">Send me the guides</button>
+<p class="form-error" role="alert"></p>
+</form>
+<div class="guides-done" id="guides-done" role="status" hidden>
+<h2>Your guides are ready.</h2>
+<p id="guides-done-note">Download them below. These links work for 30 minutes.</p>
+<ul class="guides-downloads" id="guides-downloads"></ul>
+</div>
+<p class="notice">We store your email, the guides you chose and when you agreed, to send you the guides and occasional news. We never sell it. Read our <a href="/privacy">Privacy Policy</a>.</p>
+</div>
+</section>
+</main>
+<footer class="landing-footer"><span class="company">ProofStream is a product of <a href="https://pantheonconsultinggroup.net" rel="noopener noreferrer">Pantheon Consulting Group, Inc.</a> · Wyoming</span><span>© ProofStream <span id="year"></span></span><a href="/privacy">Privacy Policy</a><a href="/terms">Terms of Use</a></footer>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+<script src="/guides.js" defer></script>
+</body></html>
