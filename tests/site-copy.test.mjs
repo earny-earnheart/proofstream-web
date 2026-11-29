@@ -1,8 +1,25 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import test from 'node:test';
+import worker from '../src/worker.js';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
+
+// Mirrors Workers static assets html_handling "auto-trailing-slash": /labels serves labels.html.
+const assets = {
+  async fetch(req) {
+    let path = new URL(req.url).pathname;
+    if (path !== '/' && !path.includes('.')) path += '.html';
+    try {
+      const body = await readFile(new URL('../public' + path, import.meta.url));
+      const type = path.endsWith('.xml') ? 'application/xml; charset=utf-8' : path.endsWith('.css') ? 'text/css' : 'text/html; charset=utf-8';
+      return new Response(body, { headers: { 'content-type': type } });
+    } catch {
+      return new Response('Not found\n', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+    }
+  },
+};
 
 test('homepage uses the approved hero, audience row, caption, FAQ and same-site buttons', () => {
   const html = read('public/landing.html');
@@ -83,4 +100,47 @@ test('register copy follows the mode and the start=project landing', () => {
   assert.match(js, /Reset your password \\u2014 ProofStream/);
   assert.match(js, /Welcome back\./);
   assert.doesNotMatch(js, /↗/);
+});
+
+test('labels route is a noindex preview and is left out of the sitemap and site chrome', async () => {
+  const response = await worker.fetch(new Request('https://proofstreamapp.com/labels'), { ASSETS: assets });
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get('content-type'), /text\/html/);
+  const html = await response.text();
+  assert.match(html, /<meta name="robots" content="noindex, nofollow">/);
+  assert.match(html, /Proof before you publish\./);
+  assert.match(html, /Record the ISRC you already have, check that every split adds up to 100%, and verify it against your split sheet or distributor statement\./);
+  assert.match(html, /Each verified release gets a public on-chain record anyone can look up by ISRC\./);
+  assert.match(html, /href="\/register">Request Label Audit</);
+  assert.match(html, /href="#plans">See plans</);
+  assert.match(html, /You only commit after you've seen the work\./);
+  assert.match(html, /ProofStream does not issue ISRCs; SoundExchange and IFPI-authorised agencies do\. Evidence is fingerprinted on your device and never uploaded\./);
+  assert.match(html, /\[PRICE\] per release/);
+  assert.match(html, /\[PRICE\]\/month/);
+  assert.match(html, /Up to \[NUMBER\] releases a month/);
+  assert.match(html, /Volume above \[NUMBER\] releases/);
+  assert.equal((html.match(/Most Popular/g) || []).length, 1);
+  assert.doesNotMatch(html, /style=/);
+  assert.doesNotMatch(html, /<script/);
+  assert.doesNotMatch(html, /verify\.proofstreamapp\.com/);
+  const cards = [...html.matchAll(/<article class="(plan-card(?: plan-featured)?)">([\s\S]*?)<\/article>/g)];
+  assert.deepEqual(cards.map(card => card[1]), ['plan-card', 'plan-card plan-featured', 'plan-card']);
+  for (const card of cards) assert.equal((card[2].match(/<a class="primary"/g) || []).length, 1, card[1]);
+  assert.match(cards[0][2], /Single Release Audit/);
+  assert.match(cards[0][2], /href="\/register">Request Audit</);
+  assert.match(cards[1][2], />Label</);
+  assert.match(cards[1][2], /href="\/register">Request Audit</);
+  assert.match(cards[2][2], /Catalog/);
+  assert.match(cards[2][2], /href="\/register">Request Label Access</);
+  assert.equal((html.match(/<a class="primary"/g) || []).length, 4);
+
+  const sitemap = await worker.fetch(new Request('https://proofstreamapp.com/sitemap.xml'), { ASSETS: assets });
+  assert.equal(sitemap.status, 200);
+  const xml = await sitemap.text();
+  assert.doesNotMatch(xml, /labels/i);
+  assert.match(xml, /https:\/\/proofstreamapp\.com\/</);
+
+  for (const page of ['public/landing.html', 'public/index.html', 'public/privacy.html', 'public/terms.html']) {
+    assert.doesNotMatch(read(page), /href="\/labels/, page);
+  }
 });

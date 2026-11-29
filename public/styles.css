@@ -67,3 +67,20 @@ fieldset.rights{border:1px solid #e3e9eb;border-radius:8px;padding:12px 14px;mar
 .register-subline{margin:0;color:var(--muted);font-size:13px;line-height:1.5}
 @media(max-width:900px){.landing-audience{grid-template-columns:1fr 1fr}}
 @media(max-width:640px){.landing-audience{grid-template-columns:1fr}}
+
+/* Unpublished /labels preview. Classes live here because the CSP blocks inline styles. */
+.labels-hero{grid-template-columns:1fr;min-height:0}
+.labels-hero .hero-lead{max-width:68ch}
+.plan-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:stretch}
+.plan-card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:22px 18px 18px;display:flex;flex-direction:column;min-width:0}
+.plan-card h2{font-size:22px;letter-spacing:-.4px;font-weight:600;margin:0 0 6px;color:#1d3d47}
+.plan-for{margin:0 0 14px;color:var(--muted);font-size:13px;line-height:1.5}
+.plan-card .landing-list{flex:1;align-content:start}
+.plan-card .landing-list li{font-size:13px}
+.plan-price{margin:18px 0 14px;padding-top:18px;font-size:22px;font-weight:600;letter-spacing:-.4px;color:#1d3d47}
+.plan-card .primary{align-self:stretch}
+.plan-featured{position:relative;border:2px solid var(--accent);box-shadow:0 12px 32px rgba(19,102,124,.14)}
+.plan-badge{position:absolute;top:0;left:18px;transform:translateY(-50%);background:#e2f2f5;color:var(--accent);font-size:11px;font-weight:700;letter-spacing:.04em;border-radius:999px;padding:4px 10px}
+.plan-commit{text-align:center;color:var(--muted);font-size:13px;margin:22px 0 0}
+#plans{scroll-margin-top:84px}
+@media(max-width:900px){.plan-grid{grid-template-columns:1fr}}
