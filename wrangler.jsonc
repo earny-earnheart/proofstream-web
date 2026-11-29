@@ -33,6 +33,9 @@
       "migrations_dir": "migrations"
     }
   ],
+  "r2_buckets": [
+    { "binding": "GUIDES", "bucket_name": "proofstream-guides" }
+  ],
   "routes": [
     { "pattern": "proofstreamapp.com", "custom_domain": true },
     { "pattern": "www.proofstreamapp.com", "custom_domain": true }

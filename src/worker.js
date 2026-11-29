@@ -1,5 +1,6 @@
 import { recordingsApi, isAdmin, runAnchor } from './recordings.js';
 import { supportApi, supportMode, SUPPORT_PATH } from './support.js';
+import { guideSignup, guideDownload, guideSignupsCsv, guidesEnabled } from './guides.js';
 
 // ProofStream's thin Cloudflare Workers Static Assets front controller.
 // The only routes configured for production are the apex and www custom domains.
@@ -722,7 +723,7 @@ export default {
       url.protocol = 'https:';
       url.port = '';
       response = new Response(null, { status: 301, headers: { location: url.href } });
-    // 2. Sign-up, sign-in, sign-out, email links, project saves, the support chat and the v1 recordings API are the only writes; everything else is GET/HEAD.
+    // 2. Sign-up, sign-in, sign-out, email links, guide sign-ups, project saves, the support chat and the v1 recordings API are the only writes; everything else is GET/HEAD.
     } else if (url.pathname === '/api/register' && request.method === 'POST') {
       response = await register(request, env);
     } else if (url.pathname === '/api/login' && request.method === 'POST') {
@@ -736,6 +737,8 @@ export default {
       if (!account) response = json({ error: 'Sign in first, then open the link again.' }, 401);
       else if (url.pathname === '/api/email/verify') response = await verifyEmail(request, env, account);
       else response = await resendVerification(request, env, account);
+    } else if (url.pathname === '/api/guides/signup' && request.method === 'POST') {
+      response = await guideSignup(request, env, { json, canonicalOrigin: CANONICAL_ORIGIN, readSubmission, passedTurnstile, emailFrom: EMAIL_FROM });
     } else if (url.pathname === '/api/logout' && request.method === 'POST') {
       response = logout(request);
     } else if (url.pathname === '/api/projects' || url.pathname.startsWith('/api/projects/')) {
@@ -765,6 +768,14 @@ export default {
         supportChat: supportMode(env),
         ...(account ? { emailVerified: verified } : {}),
       });
+    } else if (url.pathname === '/api/guides') {
+      response = json({ available: guidesEnabled(env) });
+    } else if (url.pathname === '/api/guides/signups.csv') {
+      response = (await isAdmin(env, await accountId(request, env)))
+        ? await guideSignupsCsv(env)
+        : json({ error: 'Not found.' }, 404);
+    } else if (url.pathname.startsWith('/guides/download/')) {
+      response = await guideDownload(request, env, url);
     } else if (url.pathname === '/auth/google') {
       response = await googleStart(env);
     } else if (url.pathname === '/auth/google/callback') {
