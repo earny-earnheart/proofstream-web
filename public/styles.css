@@ -52,3 +52,29 @@ fieldset.rights{border:1px solid #e3e9eb;border-radius:8px;padding:12px 14px;mar
 
 .landing-film{text-align:left}.film-video{display:block;width:100%;aspect-ratio:16/9;height:auto;border-radius:14px;background:#0b1f33;border:1px solid var(--line);box-shadow:0 18px 40px rgba(15,94,115,.14)}.film-note{color:var(--muted);font-size:12px;margin:12px 0 0}
 .legal{max-width:780px;line-height:1.65;color:#24414a}.legal h1{font-size:clamp(30px,3.4vw,42px);letter-spacing:-1px;font-weight:600;margin:8px 0 6px;color:#1d3d47}.legal h2{font-size:21px;font-weight:600;margin:34px 0 10px;color:#1d3d47;scroll-margin-top:90px}.legal h3{font-size:16px;font-weight:600;margin:20px 0 6px}.legal ul{padding-left:20px}.legal li{margin:6px 0}.legal a{color:var(--accent)}.legal-meta{font-size:13px;color:var(--muted);margin:0 0 22px}.legal-toc{border:1px solid var(--line);border-radius:12px;padding:12px 18px;margin:22px 0;background:#fff}.legal-toc ol{columns:2;column-gap:28px;margin:0;padding-left:20px;font-size:14px}.legal-contact{font-style:normal}@media(max-width:600px){.legal-toc ol{columns:1}}
+
+/* Audit-first homepage sections (2026-11-29). Existing rules are unchanged. */
+.hero-subhead{max-width:520px}
+.landing-trust{max-width:1180px;margin:-28px auto 40px;padding:0 16px}
+.trust-bar{margin:0;padding:14px 18px;text-align:center;font-size:12px;font-weight:600;letter-spacing:.04em;color:#1d3d47;background:#fff;border:1px solid var(--line);border-radius:10px}
+#audit,#plans,#faq{scroll-margin-top:84px}
+.plans-lead{margin:0 0 22px;color:var(--muted);font-size:14px;max-width:520px}
+.plan-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:stretch}
+.plan-card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:22px 18px 18px;display:flex;flex-direction:column;min-width:0}
+.plan-card h3{font-size:22px;letter-spacing:-.4px;font-weight:600;margin:0 0 6px;color:#1d3d47}
+.plan-for{margin:0 0 12px;color:var(--muted);font-size:13px;line-height:1.5}
+.plan-card>p{margin:0 0 12px;font-size:14px;line-height:1.65;color:#3c4b51}
+.plan-plus{margin:0 0 8px;font-size:13px;font-weight:600;color:#1d3d47}
+.plan-card .landing-list{flex:1;align-content:start;margin-bottom:18px}
+.plan-card .landing-list li{font-size:13px}
+.plan-card .primary{align-self:stretch}
+.plan-featured{position:relative;border:2px solid var(--accent);box-shadow:0 12px 32px rgba(19,102,124,.14)}
+.plan-badge{position:absolute;top:0;left:18px;transform:translateY(-50%);background:#e2f2f5;color:var(--accent);font-size:11px;font-weight:700;letter-spacing:.04em;border-radius:999px;padding:4px 10px;margin:0}
+.plans-under{text-align:center;margin:28px 0 0}
+.plans-under p{margin:0 0 8px;color:var(--muted);font-size:14px}
+.plans-under strong{color:#1d3d47}
+.faq-list{border-top:1px solid var(--line)}
+.faq-list details{padding:14px 0;border-bottom:1px solid var(--line)}
+.faq-list summary{font-size:16px;font-weight:600;color:#1d3d47;cursor:pointer}
+.faq-list details p{font-size:14px;line-height:1.7;color:#3c4b51;max-width:72ch;margin:10px 0 0}
+@media(max-width:900px){.plan-grid{grid-template-columns:1fr}.landing-trust{margin-top:8px}}
