@@ -39,8 +39,8 @@ sign-in (branch `account-project-storage`, PR #5, not yet deployed).
   workspace, confirming the stored secret matches the widget.
 - Cloudflare's JavaScript Detections script and Web Analytics beacon carry the
   response nonce and run.
-- Known console noise: two blocked inline scripts from Cloudflare's Google tag
-  gateway (`GTM-T4W5LNL2`). See README, "Cloudflare bot and edge settings".
+- Google tag gateway was turned off on 2026-11-30; the live page then showed no GTM
+  tags and no inline-script CSP errors.
 
 Run `bash scripts/verify-production.sh` from your authenticated deployment computer
 after publishing; investigate any failed check before declaring success.
