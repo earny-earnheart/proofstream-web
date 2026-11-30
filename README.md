@@ -134,11 +134,11 @@ These zone settings are on and the site is built to work with them:
   `https://challenges.cloudflare.com` for its script and frame, and nothing else remote.
 - **Web Analytics (automatic setup): on, intended.** Cloudflare stamps its beacon with
   the nonce, so it runs and reports to this domain's `/cdn-cgi/rum`.
-- **Google tag gateway (`GTM-T4W5LNL2`): on, but blocked.** Cloudflare injects its tags
-  without the nonce, so the CSP blocks them and the browser console shows two
-  "inline script" CSP errors. Turn the gateway off in Tag management to clear them.
-  Allowing GTM would need the CSP loosened for Google's scripts; do not add
-  `unsafe-inline`.
+- **Google tag gateway: off** (turned off 2026-11-30). When it was on, Cloudflare
+  injected Google Tag Manager (`GTM-T4W5LNL2`) without the nonce, so the CSP blocked it
+  and the console showed two "inline script" errors. Its settings (container ID, path
+  `/pdzk`) are kept in Tag management if it is ever turned back on; it would then need
+  the CSP loosened for Google's scripts. Do not add `unsafe-inline`.
 
 Anything Cloudflare injects with the nonce can run, so review new zone features that
 inject scripts before enabling them. Cloudflare's injections only happen at the edge:
